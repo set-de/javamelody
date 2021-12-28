@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Collections;
 import java.util.Timer;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -71,7 +72,8 @@ class TestUpdateChecker {
 		Parameters.initialize(context);
 		verify(context);
 		final Collector collector = new Collector("test",
-				List.of(new Counter("http", null), new Counter("sql", null)));
+				List.of(new Counter("http", null), new Counter("sql", null)),
+				Collections.<MBeanValueSelection> emptyList());
 		JRobin.initBackendFactory(new Timer(getClass().getSimpleName(), true));
 		assertNotNull(new SessionListener(), "SessionListener");
 		TestDatabaseInformations.initJdbcDriverParameters();

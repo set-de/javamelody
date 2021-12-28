@@ -24,6 +24,8 @@ import static org.easymock.EasyMock.verify;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.util.Arrays;
+import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,7 @@ import net.bull.javamelody.internal.common.HttpParameter;
 import net.bull.javamelody.internal.common.Parameters;
 import net.bull.javamelody.internal.model.Collector;
 import net.bull.javamelody.internal.model.Counter;
+import net.bull.javamelody.internal.model.MBeanValueSelection;
 import net.bull.javamelody.internal.web.MonitoringController;
 
 /**
@@ -63,7 +66,8 @@ class TestMonitoringController {
 	@Test
 	void testWriteHtmlToLastShutdownFile() {
 		final Counter sqlCounter = new Counter("sql", "db.png");
-		final Collector collector = new Collector("test", List.of(sqlCounter));
+		final Collector collector = new Collector("test", List.of(sqlCounter),
+				Collections.<MBeanValueSelection> emptyList());
 		new MonitoringController(collector, null).writeHtmlToLastShutdownFile();
 	}
 
@@ -71,7 +75,8 @@ class TestMonitoringController {
 	@Test
 	void testAddPdfContentTypeAndDisposition() {
 		final Counter sqlCounter = new Counter("sql", "db.png");
-		final Collector collector = new Collector("test collector", List.of(sqlCounter));
+		final Collector collector = new Collector("test collector", List.of(sqlCounter),
+				Collections.<MBeanValueSelection> emptyList());
 		final HttpServletRequest httpRequest = createNiceMock(HttpServletRequest.class);
 		final HttpServletResponse httpResponse = createNiceMock(HttpServletResponse.class);
 		expect(httpRequest.getHeader("user-agent")).andReturn("Firefox").anyTimes();

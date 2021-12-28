@@ -17,14 +17,25 @@
  */
 package net.bull.javamelody.internal.model;
 
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThat;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Timer;
 
@@ -63,6 +74,41 @@ class TestCollector {
 	// CHECKSTYLE:ON
 	private static final String TEST = "test";
 
+	public static class CustomInformation implements CustomInformationMBean {
+
+		private int transactionCount = 0;
+		private int cacheMisses = 0;
+		private String stringValue = "";
+
+		public void setTransactionCount(int transactionCount) {
+			this.transactionCount = transactionCount;
+		}
+
+		@Override
+		public int getTransactionCount() {
+			return transactionCount;
+		}
+
+		public void setCacheMisses(int cacheMisses) {
+			this.cacheMisses = cacheMisses;
+		}
+
+		@Override
+		public long getCacheMisses() {
+			return cacheMisses;
+		}
+
+		public void setStringValue(String stringValue) {
+			this.stringValue = stringValue;
+		}
+
+		@Override
+		public String getStringValue() {
+			return stringValue;
+		}
+
+	}
+
 	/** Before.
 	 * @throws IOException e */
 	@BeforeEach
@@ -89,7 +135,8 @@ class TestCollector {
 
 	private Collector createCollectorWithOneCounter() {
 		final Counter counter = createCounter();
-		return new Collector("test collector", Collections.singletonList(counter));
+		return new Collector("test collector", Collections.singletonList(counter),
+				Collections.<MBeanValueSelection> emptyList());
 	}
 
 	/** Test. */
@@ -144,7 +191,7 @@ class TestCollector {
 	void testClearCounter() {
 		final Counter counter = createCounter();
 		final Collector collector = new Collector("test collector",
-				Collections.singletonList(counter));
+				Collections.singletonList(counter), Collections.<MBeanValueSelection> emptyList());
 		counter.addRequest("test clear", 0, 0, 0, false, 1000);
 		collector.clearCounter(counter.getName());
 		if (counter.getRequestsCount() != 0) {
@@ -172,7 +219,8 @@ class TestCollector {
 		final Counter strutsCounter = new Counter(Counter.STRUTS_COUNTER_NAME, null);
 		final Counter jobCounter = new Counter(Counter.JOB_COUNTER_NAME, null);
 		final Collector collector = new Collector(TEST,
-				List.of(counter, jspCounter, strutsCounter, jobCounter));
+				List.of(counter, jspCounter, strutsCounter, jobCounter),
+				Collections.<MBeanValueSelection> emptyList());
 		if (collector.getCounters().isEmpty()) {
 			fail("getCounters");
 		}
@@ -190,12 +238,14 @@ class TestCollector {
 		collector
 				.collectWithoutErrors(Collections.singletonList(new JavaInformations(null, false)));
 		final Counter buildsCounter = new Counter(Counter.BUILDS_COUNTER_NAME, null);
-		new Collector(TEST, Collections.singletonList(buildsCounter))
-				.collectWithoutErrors(Collections.singletonList(new JavaInformations(null, false)));
+		new Collector(TEST, Collections.singletonList(buildsCounter),
+				Collections.<MBeanValueSelection> emptyList()).collectWithoutErrors(
+						Collections.singletonList(new JavaInformations(null, false)));
 		setProperty(Parameter.NO_DATABASE, "true");
 		try {
-			new Collector(TEST, Collections.singletonList(counter)).collectWithoutErrors(
-					Collections.singletonList(new JavaInformations(null, false)));
+			new Collector(TEST, Collections.singletonList(counter),
+					Collections.<MBeanValueSelection> emptyList()).collectWithoutErrors(
+							Collections.singletonList(new JavaInformations(null, false)));
 		} finally {
 			setProperty(Parameter.NO_DATABASE, null);
 		}
@@ -249,7 +299,8 @@ class TestCollector {
 											"Catalina:type=GlobalRequestProcessor,name=jk-8009"))
 							.getObjectName());
 			TomcatInformations.initMBeans();
-			final Collector collector = new Collector(TEST, List.of(new Counter("http", null)));
+			final Collector collector = new Collector(TEST, List.of(new Counter("http", null)),
+					Collections.<MBeanValueSelection> emptyList());
 			// first time to initialize against NOT_A_NUMBER
 			collector.collectWithoutErrors(
 					Collections.singletonList(new JavaInformations(null, true)));
@@ -264,12 +315,77 @@ class TestCollector {
 		}
 	}
 
+	/**
+	 * Tests collection of values from Mbeans.
+	 * @throws JMException e
+	 * @throws IOException e
+	 */
+	@Test
+	public void testCollectMBeanInformations() throws JMException, IOException {
+		final MBeanServer mBeanServer = MBeans.getPlatformMBeanServer();
+		final List<ObjectName> mBeans = new ArrayList<>();
+
+		final ObjectName beanName = new ObjectName("TestCollector:type=stubBean");
+		final CustomInformation mBean = new CustomInformation();
+
+		try {
+			mBeans.add(mBeanServer.registerMBean(mBean, beanName).getObjectName());
+
+			final MBeanValueSelection txCount = new MBeanValueSelection("Transaction count",
+					beanName, "TransactionCount");
+			final MBeanValueSelection cacheMisses = new MBeanValueSelection("Cache misses",
+					beanName, "CacheMisses");
+			final MBeanValueSelection stringValue = new MBeanValueSelection("String value",
+					beanName, "StringValue");
+
+			final Collector collector = new Collector(TEST, Collections.<Counter> emptyList(),
+					Arrays.asList(txCount, cacheMisses, stringValue));
+
+			mBean.setTransactionCount(10);
+			mBean.setCacheMisses(20);
+			collector.collectWithoutErrors(Collections.<JavaInformations> emptyList());
+
+			// Check if JRobin for numeric values has been created
+			final Collection<JRobin> otherJRobins = collector.getOtherJRobins();
+			assertThat(otherJRobins.size(), is(2));
+
+			// and will be displayed
+			final Collection<JRobin> otherDiplayedRobins = collector.getDisplayedOtherJRobins();
+			assertThat(otherDiplayedRobins.size(), is(2));
+
+			// CheckValues
+			checkLastValues(collector, 10D, 20D);
+
+		} finally {
+			for (final ObjectName registeredMBean : mBeans) {
+				mBeanServer.unregisterMBean(registeredMBean);
+			}
+		}
+	}
+
+	private static void checkLastValues(Collector collector, double expectedTxCount,
+			double expectedCacheMisses) throws IOException {
+
+		final Collection<JRobin> otherJRobins = collector.getOtherJRobins();
+		assertThat(otherJRobins.size(), is(2));
+
+		final Iterator<JRobin> otherIt = otherJRobins.iterator();
+		assertTrue(otherIt.hasNext());
+		final JRobin jRobinTxCount = otherIt.next();
+		assertThat(jRobinTxCount.getLastValue(), is(expectedTxCount));
+
+		assertTrue(otherIt.hasNext());
+		final JRobin jRobinCacheMisses = otherIt.next();
+		assertThat(jRobinCacheMisses.getLastValue(), is(expectedCacheMisses));
+	}
+
 	/** Test. */
 	@Test
 	void testRemoveRequest() {
 		final Counter counter = new Counter("error", null);
 		counter.setMaxRequestsCount(1);
-		final Collector collector = new Collector(TEST, Collections.singletonList(counter));
+		final Collector collector = new Collector(TEST, Collections.singletonList(counter),
+				Collections.<MBeanValueSelection> emptyList());
 
 		// test removeRequest dans collectCounterData
 		counter.addRequest("test 1", 0, 0, 0, false, 1000);
@@ -306,7 +422,7 @@ class TestCollector {
 	void testGetCounterByName() {
 		final Counter counter = createCounter();
 		final Collector collector = new Collector("test collector2",
-				Collections.singletonList(counter));
+				Collections.singletonList(counter), Collections.<MBeanValueSelection> emptyList());
 		assertNotNull(collector.getCounterByName(counter.getName()), "getCounterByName");
 
 		assertNull(collector.getCounterByName("unknown"), "getCounterByName");
@@ -317,7 +433,7 @@ class TestCollector {
 	void testGetCounterByRequestId() {
 		final Counter counter = createCounter();
 		final Collector collector = new Collector("test collector3",
-				Collections.singletonList(counter));
+				Collections.singletonList(counter), Collections.<MBeanValueSelection> emptyList());
 		counter.addRequest("test request", 0, 0, 0, false, 1000);
 		final CounterRequest request = counter.getRequests().get(0);
 		assertEquals(counter, collector.getCounterByRequestId(request), "getCounterByRequestId");
@@ -330,7 +446,8 @@ class TestCollector {
 	@Test
 	void testGetRangeCountersToBeDisplayed() throws IOException {
 		final Counter counter = createCounter();
-		final Collector collector = new Collector(TEST, Collections.singletonList(counter));
+		final Collector collector = new Collector(TEST, Collections.singletonList(counter),
+				Collections.<MBeanValueSelection> emptyList());
 		if (collector.getCounters().isEmpty()) {
 			fail("getCounters");
 		}
@@ -360,7 +477,8 @@ class TestCollector {
 	void testGetRangeCounter() throws IOException {
 		final Counter counter = createCounter();
 		final Counter counter2 = new Counter("sql", null);
-		final Collector collector = new Collector(TEST, List.of(counter, counter2));
+		final Collector collector = new Collector(TEST, List.of(counter, counter2),
+				Collections.<MBeanValueSelection> emptyList());
 		collector.getRangeCounter(Period.JOUR.getRange(), counter2.getName());
 		collector.getRangeCounter(Period.TOUT.getRange(), counter2.getName());
 		assertThrows(IllegalArgumentException.class, () ->
@@ -394,7 +512,8 @@ class TestCollector {
 		// on provoque une erreur, mais elle ne doit pas remonter (seulement trace dans console)
 		setProperty(Parameter.STORAGE_DIRECTORY, "/???");
 		final Counter counter = createCounter();
-		final Collector collector2 = new Collector("test stop", Collections.singletonList(counter));
+		final Collector collector2 = new Collector("test stop", Collections.singletonList(counter),
+				Collections.<MBeanValueSelection> emptyList());
 		counter.addRequest("test stop", 0, 0, 0, false, 1000);
 		collector2
 				.collectWithoutErrors(Collections.singletonList(new JavaInformations(null, true)));
@@ -426,10 +545,12 @@ class TestCollector {
 	void testCollectorSamplingProfiler() {
 		final SamplingProfiler samplingProfiler = new SamplingProfiler();
 		final List<Counter> counters = Collections.emptyList();
-		final Collector collector = new Collector("test", counters, samplingProfiler);
+		final Collector collector = new Collector("test", counters,
+				Collections.<MBeanValueSelection> emptyList(), samplingProfiler);
 		assertNotNull(collector.getSamplingProfiler(), "getSamplingProfiler");
 		assertNotNull(collector.getHotspots(), "getHotspots");
-		final Collector collector2 = new Collector("test", counters);
+		final Collector collector2 = new Collector("test", counters,
+				Collections.<MBeanValueSelection> emptyList());
 		assertNull(collector2.getSamplingProfiler(), "getSamplingProfiler");
 		assertThrows(IllegalStateException.class, () ->
 			assertNull(collector2.getHotspots(), "getHotspots")

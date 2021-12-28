@@ -26,6 +26,7 @@ import static org.junit.Assert.assertNotNull;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Collections;
 import java.util.Timer;
 
 import org.junit.Before;
@@ -70,7 +71,8 @@ public class TestUpdateChecker {
 		Parameters.initialize(context);
 		verify(context);
 		final Collector collector = new Collector("test",
-				List.of(new Counter("http", null), new Counter("sql", null)));
+				List.of(new Counter("http", null), new Counter("sql", null)),
+				Collections.<MBeanValueSelection> emptyList());
 		JRobin.initBackendFactory(new Timer(getClass().getSimpleName(), true));
 		assertNotNull("SessionListener", new SessionListener());
 		TestDatabaseInformations.initJdbcDriverParameters();

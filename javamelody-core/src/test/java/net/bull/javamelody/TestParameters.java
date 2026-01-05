@@ -32,15 +32,12 @@ import static org.junit.Assert.fail;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.servlet.FilterConfig;
-import javax.servlet.ServletContext;
 
 import org.junit.Before;
 import org.junit.Test;

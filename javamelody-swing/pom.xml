@@ -53,45 +53,17 @@
 			<artifactId>log4j-core</artifactId>
 			<version>2.25.4</version>
 		</dependency>
-		<!-- Dépendance iText pour exports PDF -->
+		<!-- Dépendance OpenPDF pour exports PDF -->
 		<dependency>
-			<groupId>com.lowagie</groupId>
-			<artifactId>itext</artifactId>
-			<version>2.1.7</version>
-			<exclusions>
-				<exclusion>
-					<artifactId>bcmail-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-				<exclusion>
-					<artifactId>bcprov-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-				<exclusion>
-					<artifactId>bctsp-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-			</exclusions>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>2.0.5</version>
 		</dependency>
-		<!-- Dépendance iText-RTF pour exports RTF -->
+		<!-- Dépendance OpenRTF pour exports RTF -->
 		<dependency>
-			<groupId>com.lowagie</groupId>
-			<artifactId>itext-rtf</artifactId>
-			<version>2.1.7</version>
-			<exclusions>
-				<exclusion>
-					<artifactId>bcmail-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-				<exclusion>
-					<artifactId>bcprov-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-				<exclusion>
-					<artifactId>bctsp-jdk14</artifactId>
-					<groupId>bouncycastle</groupId>
-				</exclusion>
-			</exclusions>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openrtf</artifactId>
+			<version>1.2.1</version>
 		</dependency>
 		<!-- Dépendances ehcache et quartz -->
 		<dependency>

@@ -37,6 +37,7 @@ import com.lowagie.text.PageSize;
 import com.lowagie.text.Phrase;
 import com.lowagie.text.Rectangle;
 import com.lowagie.text.Table;
+import com.lowagie.text.alignment.HorizontalAlignment;
 import com.lowagie.text.pdf.PdfWriter;
 
 import net.bull.javamelody.I18NAdapter;
@@ -262,7 +263,7 @@ public class MPdfWriter extends MPrinter {
 		// table header
 		final Font font = FontFactory.getFont(FontFactory.HELVETICA, 12, Font.BOLD);
 		datatable.getDefaultCell().setBorderWidth(2);
-		datatable.getDefaultCell().setHorizontalAlignment(Element.ALIGN_CENTER);
+		datatable.getDefaultCell().setHorizontalAlignment(HorizontalAlignment.CENTER);
 		// datatable.setDefaultCellGrayFill(0.75f);
 
 		String text;
@@ -293,20 +294,20 @@ public class MPdfWriter extends MPrinter {
 		// data rows
 		final Font font = FontFactory.getFont(FontFactory.HELVETICA, 10, Font.NORMAL);
 		datatable.getDefaultCell().setBorderWidth(1);
-		datatable.getDefaultCell().setHorizontalAlignment(Element.ALIGN_LEFT);
+		datatable.getDefaultCell().setHorizontalAlignment(HorizontalAlignment.LEFT);
 		// datatable.setDefaultCellGrayFill(0);
 		Object value;
 		String text;
-		int horizontalAlignment;
+		HorizontalAlignment horizontalAlignment;
 		for (int k = 0; k < rowCount; k++) {
 			for (int i = 0; i < columnCount; i++) {
 				value = getValueAt(table, k, i);
 				if (value instanceof Number || value instanceof Date) {
-					horizontalAlignment = Element.ALIGN_RIGHT;
+					horizontalAlignment = HorizontalAlignment.RIGHT;
 				} else if (value instanceof Boolean) {
-					horizontalAlignment = Element.ALIGN_CENTER;
+					horizontalAlignment = HorizontalAlignment.CENTER;
 				} else {
-					horizontalAlignment = Element.ALIGN_LEFT;
+					horizontalAlignment = HorizontalAlignment.LEFT;
 				}
 				datatable.getDefaultCell().setHorizontalAlignment(horizontalAlignment);
 				text = getTextAt(table, k, i);

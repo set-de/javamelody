@@ -18,10 +18,10 @@
 package net.bull.javamelody;
 
 import net.bull.javamelody.internal.common.Parameters;
+import net.bull.javamelody.internal.model.CustomInformation;
 import net.bull.javamelody.internal.model.MBeanValueSelection;
 import net.bull.javamelody.internal.model.MBeans;
 import net.bull.javamelody.internal.model.Period;
-import net.bull.javamelody.internal.model.CustomInformation;
 import net.bull.javamelody.internal.model.TransportFormat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,8 +36,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -212,22 +210,20 @@ class TestParameters {
 
 			assertTrue(Parameters.getMbeanValues().isEmpty());
 
-			final String input = "Active transactions#CustomBean:type=DatabaseEnvironment#TransactionCount|Cache misses#CustomBean:type=DatabaseEnvironment#CacheMisses|NonExisting#NonExistingBean:type=missing#NonExisting";
+ 			final String input = "Active transactions#CustomBean:type=DatabaseEnvironment#TransactionCount|Cache misses#CustomBean:type=DatabaseEnvironment#CacheMisses|NonExisting#NonExistingBean:type=missing#NonExisting";
 
 			setProperty(Parameter.MBEAN_VALUES, input);
 			final List<MBeanValueSelection> mbeanValues = Parameters.getMbeanValues();
-			assertThat(mbeanValues.size(), is(2));
+			assertEquals(2, mbeanValues.size());
 			MBeanValueSelection mBean01 = mbeanValues.get(0);
-			assertThat(mBean01.getName(), is("Active transactions"));
-			assertThat(mBean01.getAttributeName(), is("TransactionCount"));
-			assertThat(mBean01.getObjectName(),
-					is(new ObjectName("CustomBean:type=DatabaseEnvironment")));
+			assertEquals("Active transactions", mBean01.getName());
+			assertEquals("TransactionCount", mBean01.getAttributeName());
+			assertEquals(new ObjectName("CustomBean:type=DatabaseEnvironment"), mBean01.getObjectName());
 
 			MBeanValueSelection mBean02 = mbeanValues.get(1);
-			assertThat(mBean02.getName(), is("Cache misses"));
-			assertThat(mBean02.getAttributeName(), is("CacheMisses"));
-			assertThat(mBean02.getObjectName(),
-					is(new ObjectName("CustomBean:type=DatabaseEnvironment")));
+			assertEquals("Cache misses", mBean02.getName());
+			assertEquals("CacheMisses", mBean02.getAttributeName());
+			assertEquals(new ObjectName("CustomBean:type=DatabaseEnvironment"), mBean02.getObjectName());
 		} finally {
 			for (final ObjectName registeredMBean : mBeans) {
 				mBeanServer.unregisterMBean(registeredMBean);

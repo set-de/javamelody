@@ -17,14 +17,28 @@
  */
 package net.bull.javamelody.internal.model;
 
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThat;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import net.bull.javamelody.JobTestImpl;
+import net.bull.javamelody.Parameter;
+import net.bull.javamelody.SessionTestImpl;
+import net.bull.javamelody.Utils;
+import net.bull.javamelody.internal.common.Parameters;
+import net.bull.javamelody.internal.model.TestTomcatInformations.GlobalRequestProcessor;
+import net.bull.javamelody.internal.model.TestTomcatInformations.ThreadPool;
+import net.sf.ehcache.CacheManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.quartz.JobBuilder;
+import org.quartz.JobDetail;
+import org.quartz.Scheduler;
+import org.quartz.SchedulerException;
+import org.quartz.impl.StdSchedulerFactory;
 
+import javax.cache.Caching;
+import javax.cache.configuration.MutableConfiguration;
+import javax.management.JMException;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -39,31 +53,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Timer;
 
-import javax.cache.Caching;
-import javax.cache.configuration.MutableConfiguration;
-import javax.management.JMException;
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.quartz.JobBuilder;
-import org.quartz.JobDetail;
-import org.quartz.Scheduler;
-import org.quartz.SchedulerException;
-import org.quartz.impl.StdSchedulerFactory;
-
-import net.bull.javamelody.JobTestImpl;
-import net.bull.javamelody.Parameter;
-import net.bull.javamelody.SessionTestImpl;
-import net.bull.javamelody.Utils;
-import net.bull.javamelody.internal.common.Parameters;
-import net.bull.javamelody.internal.model.TestTomcatInformations.GlobalRequestProcessor;
-import net.bull.javamelody.internal.model.TestTomcatInformations.ThreadPool;
-import net.sf.ehcache.CacheManager;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Test unitaire de la classe Collector.
@@ -73,41 +68,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestCollector {
 	// CHECKSTYLE:ON
 	private static final String TEST = "test";
-
-	public static class CustomInformation implements CustomInformationMBean {
-
-		private int transactionCount = 0;
-		private int cacheMisses = 0;
-		private String stringValue = "";
-
-		public void setTransactionCount(int transactionCount) {
-			this.transactionCount = transactionCount;
-		}
-
-		@Override
-		public int getTransactionCount() {
-			return transactionCount;
-		}
-
-		public void setCacheMisses(int cacheMisses) {
-			this.cacheMisses = cacheMisses;
-		}
-
-		@Override
-		public long getCacheMisses() {
-			return cacheMisses;
-		}
-
-		public void setStringValue(String stringValue) {
-			this.stringValue = stringValue;
-		}
-
-		@Override
-		public String getStringValue() {
-			return stringValue;
-		}
-
-	}
 
 	/** Before.
 	 * @throws IOException e */
@@ -347,11 +307,11 @@ class TestCollector {
 
 			// Check if JRobin for numeric values has been created
 			final Collection<JRobin> otherJRobins = collector.getOtherJRobins();
-			assertThat(otherJRobins.size(), is(2));
+			assertEquals(2, otherJRobins.size());
 
 			// and will be displayed
 			final Collection<JRobin> otherDiplayedRobins = collector.getDisplayedOtherJRobins();
-			assertThat(otherDiplayedRobins.size(), is(2));
+			assertEquals(2, otherDiplayedRobins.size());
 
 			// CheckValues
 			checkLastValues(collector, 10D, 20D);
@@ -367,16 +327,16 @@ class TestCollector {
 			double expectedCacheMisses) throws IOException {
 
 		final Collection<JRobin> otherJRobins = collector.getOtherJRobins();
-		assertThat(otherJRobins.size(), is(2));
+		assertEquals(2, otherJRobins.size());
 
 		final Iterator<JRobin> otherIt = otherJRobins.iterator();
 		assertTrue(otherIt.hasNext());
 		final JRobin jRobinTxCount = otherIt.next();
-		assertThat(jRobinTxCount.getLastValue(), is(expectedTxCount));
+		assertEquals(expectedTxCount, jRobinTxCount.getLastValue());
 
 		assertTrue(otherIt.hasNext());
 		final JRobin jRobinCacheMisses = otherIt.next();
-		assertThat(jRobinCacheMisses.getLastValue(), is(expectedCacheMisses));
+		assertEquals(expectedCacheMisses, jRobinCacheMisses.getLastValue());
 	}
 
 	/** Test. */
